@@ -4,8 +4,9 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from vconflict_pipeline.common import utc_now
-from .storage import atomic_json, digest_json, make_config, read_json
+from evaluation.common import digest, utc_now
+from .config import generation_config
+from .storage import atomic_json, read_json
 
 
 class BatchMemoryPressure(RuntimeError):
@@ -25,13 +26,11 @@ class BatchTuner:
         if self.hard_cap not in candidates:
             candidates.append(self.hard_cap)
         candidates.sort()
-        config = make_config(args)
-        key = digest_json({k: config[k] for k in (
-            'model_family', 'model_path', 'method', 'dtype', 'max_new_tokens',
-            'thinking_token_budget', 'thinking_effort', 'alpha', 'beta', 'based',
-            'sampling', 'season', 'selection')} | {'tuner_protocol': 1, 'candidates': candidates})
+        key = digest({"configuration": generation_config(args), "model_path": args.model_path,
+                      "category": args.category, "case_id": args.case_id,
+                      "tuner_protocol": 1, "candidates": candidates})
         self.state = {
-            'profile_key': key, 'method': args.method, 'model_family': args.model_family,
+            'profile_key': key, 'method': args.method, 'model': args.model,
             'status': 'exploring', 'plan': candidates + list(reversed(candidates)),
             'trial': 0, 'trial_batches': 0, 'trial_tokens': 0, 'partial_batches': 0,
             'stats': {}, 'blocked_at': None, 'skipped': [], 'selected_batch_size': None,

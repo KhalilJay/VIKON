@@ -4,7 +4,7 @@ from __future__ import annotations
 from .models import processing_family
 
 
-def parsed(processor, ids, stop, family, *, continuation=False, thinking=True):
+def parsed(processor, ids, stop, family, *, continuation=False):
     family = processing_family(family)
     tokens = ids[:-1] if ids and ids[-1] in stop else ids
     raw = processor.tokenizer.decode(tokens, skip_special_tokens=False,
@@ -17,10 +17,10 @@ def parsed(processor, ids, stop, family, *, continuation=False, thinking=True):
         # Reuse the very parsers used by the main vLLM endpoints.
         if family == 'qwen':
             from vllm.parser.qwen3 import Qwen3Parser
-            parser = Qwen3Parser(processor.tokenizer, chat_template_kwargs={'enable_thinking': thinking})
+            parser = Qwen3Parser(processor.tokenizer, chat_template_kwargs={'enable_thinking': True})
         else:
             from vllm.parser.gemma4 import Gemma4Parser
-            parser = Gemma4Parser(processor.tokenizer, chat_template_kwargs={'enable_thinking': thinking})
+            parser = Gemma4Parser(processor.tokenizer, chat_template_kwargs={'enable_thinking': True})
         reasoning, body = parser.extract_reasoning(raw, None)
         body = body or ''
     return body, reasoning

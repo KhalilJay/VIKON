@@ -10,10 +10,10 @@ BOUNDARIES = {
 }
 
 
-def suppressed_tokens(tokenizer, *, family, thinking, continuation=False):
+def suppressed_tokens(tokenizer, *, family, continuation=False):
     """Resolve Cosmos tag IDs from this tokenizer; never rewrite its vocabulary."""
     family = processing_family(family)
-    if family != 'cosmos' or (thinking and not continuation):
+    if family != 'cosmos' or not continuation:
         return []
     result = []
     for tag in BOUNDARIES['cosmos']:

@@ -15,13 +15,13 @@ class Sampling:
 SAMPLING = {
     'qwen': Sampling(1.0, .5),
     'gemma': Sampling(1.0, .5),
-    'cosmos': Sampling(4.0, 1.0),
+    'cosmos': Sampling(1.0, .5),
 }
 
 
 def sampling_config(family, method):
     rates = SAMPLING[processing_family(family)]
     config = {'positive_fps': rates.positive_fps}
-    if method == 'tcd':
+    if method == "TCD":
         config['negative_fps'] = rates.negative_fps
     return config

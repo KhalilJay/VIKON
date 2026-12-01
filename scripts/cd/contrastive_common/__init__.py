@@ -1,6 +1,9 @@
-"""Shared result schema and unchanged generation protocols for all three methods."""
+"""Public method names and generation protocols for contrastive decoding."""
 
-SCHEMA_VERSION = 3
-PROTOCOL_VERSION = "vcd-main-experiment-3"
-GENERATION_PROTOCOLS = {"cd": PROTOCOL_VERSION, "tcd": "tcd-main-fps-batch-1",
-                        "season": "season-main-fps-batch-1"}
+SCHEMA_VERSION = 5
+GENERATION_PROTOCOLS = {
+    "VKCD": "vkcd-fixed-branches-1",
+    "TCD": "tcd-main-fps-batch-1",
+    "SEASON": "season-main-fps-batch-1",
+}
+METHODS = tuple(GENERATION_PROTOCOLS)

@@ -7,12 +7,11 @@ import random
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from vconflict_pipeline.common import PipelineError, utc_now
-from vconflict_pipeline.integrity import digest
-from vconflict_pipeline.judging import judge_answer
-from vconflict_pipeline.runtime import Runtime
-from vconflict_pipeline.settings import AUTHOR_JUDGE_MODEL
-from vconflict_pipeline.transport import OPENROUTER_URL, TransportError, is_retryable
+from evaluation.common import PipelineError, digest, utc_now
+from evaluation.judging import judge_answer
+from evaluation.runtime import Runtime
+from evaluation.settings import AUTHOR_JUDGE_MODEL
+from evaluation.transport import OPENROUTER_URL, TransportError, is_retryable
 from .storage import judge_key, mutate_case, records_for
 
 
@@ -29,7 +28,7 @@ class JudgeQueue:
         try:
             self.runtime.configure({router: (args.openrouter_concurrency, args.openrouter_rpm),
                                     rate: (0, args.judge_rpm)})
-            self.pool = ThreadPoolExecutor(max_workers=args.judge_concurrency, thread_name_prefix='vcd-judge')
+            self.pool = ThreadPoolExecutor(max_workers=args.judge_concurrency, thread_name_prefix='cd-judge')
         except BaseException:
             self.runtime.__exit__(None, None, None)
             raise
@@ -59,12 +58,13 @@ class JudgeQueue:
                     permit = self.runtime.reserve(self.keys, self.args.timeout,
                                                   lane=target['label'] + result['method'], fairness_key=self.root)
                 self.count('executed')
-                judgment = judge_answer(
+                verdict = judge_answer(
                     question=target['question'], facts=target['context']['conflict_spec'], role='conflict',
                     final_answer=result['final_answer'], api_key=self.key, timeout=self.args.timeout)
                 self.runtime.release(permit)
                 permit = None
-                judgment.update(judge_key=key, run_id=self.run_id)
+                judgment = {'verdict': verdict, 'judge_key': key, 'run_id': self.run_id,
+                            'timestamp': utc_now(), 'judge_model': AUTHOR_JUDGE_MODEL}
                 def save(case):
                     record = next(r for r in records_for(case, target) if r['qa_id'] == result['qa_id'])
                     if judge_key(target, record) != key or record.get('invalidated_at'):

@@ -14,19 +14,19 @@ def prepare(processor, target, args, *, messages=None, continuation=False, sampl
     cache = sample_cache if sample_cache is not None else {}
     if 'positive' not in cache:
         media = load_frames(target['video_path'], 'cosmos')
-        rates = SAMPLING[processing_family(args.model_family)]
+        rates = SAMPLING[processing_family(args.model)]
         cache['positive'] = sample_media(media, rates.positive_fps,
-                                         family=args.model_family, processor=processor)
+                                         family=args.model, processor=processor)
         if args.alpha:
             cache['negative'] = sample_media(media, rates.negative_fps,
-                                             family=args.model_family, processor=processor)
+                                             family=args.model, processor=processor)
     full, _, audit = prepare_video(processor, target, args, messages=messages,
                                     continuation=continuation, sample_cache=cache)
     negative = None
     if args.alpha:
         sparse, neg_audit = cache['negative']
         options = {'do_sample_frames': False, 'return_metadata': True}
-        if args.model_family != 'gemma':
+        if processing_family(args.model) != 'gemma':
             import torch
             from torchvision.transforms.v2 import functional as F
             from torchvision.transforms import InterpolationMode
@@ -41,12 +41,12 @@ def prepare(processor, target, args, *, messages=None, continuation=False, sampl
             audit['shared_resize_hw'] = hw
         negative = prepare_inputs(
             processor, messages if messages is not None else target['messages'],
-            family=args.model_family, media=sparse, continuation=continuation,
-            thinking=not args.disable_thinking, video_kwargs=options)
-        if args.model_family != 'gemma' and not (full['video_grid_thw'][:, 1:] ==
+            family=args.model, media=sparse, continuation=continuation,
+            video_kwargs=options)
+        if processing_family(args.model) != 'gemma' and not (full['video_grid_thw'][:, 1:] ==
                                                  negative['video_grid_thw'][:, 1:]).all():
             raise ValueError('TCD positive and negative spatial grids differ')
-        if args.model_family == 'gemma' and (
+        if processing_family(args.model) == 'gemma' and (
                 full['pixel_values_videos'].shape[2:] != negative['pixel_values_videos'].shape[2:]
                 or not (full['video_position_ids'][:, :1] == negative['video_position_ids'][:, :1]).all()):
             raise ValueError('TCD positive and negative spatial resolutions differ')

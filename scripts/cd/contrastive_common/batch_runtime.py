@@ -6,7 +6,7 @@ import gc
 import time
 import uuid
 
-from vconflict_pipeline.qa import (
+from evaluation.qa import (
     FINAL_ANSWER_CONTINUATION_MAX_TOKENS, FINAL_ANSWER_PREFIX,
     MissingFinalAnswerError, extract_final_answer,
 )
@@ -139,7 +139,7 @@ def generate_answers(model, processor, targets, *, args, dtype, on_checkpoint, o
                     budget = args.max_new_tokens if phase == 0 else FINAL_ANSWER_CONTINUATION_MAX_TOKENS
                     stage = {'stage': 'initial' if phase == 0 else 'continuation',
                              'max_tokens': budget,
-                             'thinking_token_budget': args.thinking_token_budget if phase == 0 and not args.disable_thinking else None,
+                             'thinking_token_budget': args.thinking_token_budget if phase == 0 else None,
                              'generated_tokens': len(tokens), 'seconds': round(elapsed, 6),
                              'finish_reason': 'stop' if tokens and tokens[-1] in stop else 'length',
                              'batch_id': audit['batch_id'], 'batch_size': audit['batch_size'],
@@ -147,8 +147,8 @@ def generate_answers(model, processor, targets, *, args, dtype, on_checkpoint, o
                     result['phases'].append(stage)
                     parse_started = time.perf_counter()
                     try:
-                        body, reasoning = parsed(processor, tokens, stop, args.model_family,
-                                                 continuation=bool(phase), thinking=not args.disable_thinking)
+                        body, reasoning = parsed(processor, tokens, stop, args.model,
+                                                 continuation=bool(phase))
                         result.update(raw_answer=state['prefill'] + body, finish_reason=stage['finish_reason'])
                         if reasoning and not phase:
                             result['reasoning_content'] = reasoning

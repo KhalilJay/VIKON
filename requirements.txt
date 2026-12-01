@@ -1,0 +1,22 @@
+# Use Python 3.12 for a new Conda environment and a driver that supports CUDA 13.0.
+--extra-index-url https://download.pytorch.org/whl/cu130
+
+# Match the experiment preflight and the vLLM 0.29.0 CUDA wheel.
+vllm==0.29.0
+transformers==5.18.0
+torch==2.13.0+cu130
+torchvision==0.28.0+cu130
+torchaudio==2.11.0+cu130
+
+# Model cache and video preprocessing.
+huggingface-hub
+numpy
+opencv-python-headless
+Pillow
+
+# Cloud Qwen evaluation.
+dashscope>=1.24.6
+
+# Seedance generation and video frame extraction during dataset construction.
+volcengine-ark-runtime>=5.0.54
+av

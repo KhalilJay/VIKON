@@ -15,6 +15,7 @@ def sample_media(media, fps, *, family, processor):
 
     frames, original = media
     metadata = copy.deepcopy(original)
+    family = processing_family(family)
     source_fps = float(metadata['fps'])
     source_indices = list(map(int, metadata['frames_indices']))
     if source_indices != list(range(int(metadata['total_num_frames']))):
@@ -52,12 +53,11 @@ def prepare_video(processor, target, args, *, messages=None, continuation=False,
     cache = sample_cache if sample_cache is not None else {}
     if 'positive' not in cache:
         media = load_frames(target['video_path'], 'cosmos')
-        cache['positive'] = sample_media(media, SAMPLING[processing_family(args.model_family)].positive_fps,
-                                         family=args.model_family, processor=processor)
+        cache['positive'] = sample_media(media, SAMPLING[processing_family(args.model)].positive_fps,
+                                         family=args.model, processor=processor)
     positive, audit = cache['positive']
     full = prepare_inputs(processor, messages if messages is not None else target['messages'],
-                          family=args.model_family, media=positive, continuation=continuation,
-                          thinking=not args.disable_thinking,
+                          family=args.model, media=positive, continuation=continuation,
                           video_kwargs={'do_sample_frames': False, 'return_metadata': True})
     audit = copy.deepcopy(audit)
     annotate_grid(audit, full, processor)

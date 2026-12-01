@@ -4,8 +4,8 @@ from __future__ import annotations
 import time
 import uuid
 
-from vconflict_pipeline.common import utc_now
-from vconflict_pipeline.qa import FINAL_ANSWER_CONTINUATION_MAX_TOKENS
+from evaluation.common import utc_now
+from evaluation.qa import FINAL_ANSWER_CONTINUATION_MAX_TOKENS
 from .adapters import eos_ids
 from .batching import collate
 from .batch_tuning import BatchMemoryPressure
@@ -24,7 +24,7 @@ def decode_batch(model, processor, states, *, args, dtype, phase):
     negative = (collate([s['negative'] for s in states], processor.tokenizer)
                 if states[0]['negative'] is not None else None)
     budget = args.max_new_tokens if phase == 0 else FINAL_ANSWER_CONTINUATION_MAX_TOKENS
-    think_budget = args.thinking_token_budget if phase == 0 and not args.disable_thinking else None
+    think_budget = args.thinking_token_budget if phase == 0 else None
     for inputs in [positive, negative]:
         if inputs is not None:
             check_context(model, processor, inputs, budget)
@@ -32,12 +32,11 @@ def decode_batch(model, processor, states, *, args, dtype, phase):
     batch = len(states)
     active = [True] * batch
     ids, seconds = [[] for _ in states], [0.] * batch
-    thinking = not args.disable_thinking
     controllers = [ReasoningControl(processor.tokenizer, positive['input_ids'][i].tolist(),
-                                    family=args.model_family, budget=think_budget) if thinking else None
+                                    family=args.model, budget=think_budget)
                    for i in range(batch)]
-    suppressed = suppressed_tokens(processor.tokenizer, family=args.model_family,
-                                   thinking=thinking, continuation=bool(phase))
+    suppressed = suppressed_tokens(processor.tokenizer, family=args.model,
+                                   thinking=True, continuation=bool(phase))
     torch.cuda.synchronize(args.device)
     torch.cuda.reset_peak_memory_stats(args.device)
     with torch.inference_mode(), method.Decoder(
@@ -45,7 +44,7 @@ def decode_batch(model, processor, states, *, args, dtype, phase):
         for step in range(budget):
             scores = decoder.scores(suppressed, active)
             for index, controller in enumerate(controllers):
-                if active[index] and controller:
+                if active[index]:
                     scores[index:index + 1] = controller(decoder.sequence[index:index + 1],
                                                          scores[index:index + 1])
             if not torch.isfinite(scores).any(dim=-1).all():
@@ -73,7 +72,7 @@ def decode_batch(model, processor, states, *, args, dtype, phase):
                 reserved = torch.cuda.memory_reserved(args.device)
                 elapsed = time.perf_counter() - started
                 live = {'updated_at': utc_now(), 'run_id': args.run_id, 'batch_id': batch_id,
-                        'method': args.method, 'model_family': args.model_family, 'phase': phase,
+                        'method': args.method, 'model': args.model, 'phase': phase,
                         'batch_size': batch, 'step': step + 1, 'active': sum(active),
                         'effective_tokens': sum(map(len, ids)), 'wall_seconds': elapsed,
                         'effective_tokens_per_second': sum(map(len, ids)) / elapsed,

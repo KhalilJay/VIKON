@@ -1,77 +1,33 @@
-"""Internal worker configuration shared by independent and baseline launchers."""
-from __future__ import annotations
+"""Effective generation configuration shared by running and reporting."""
+from evaluation.common import digest
+from evaluation.qa import FINAL_ANSWER_CONTINUATION_MAX_TOKENS
 
-from dataclasses import dataclass, fields
-from pathlib import Path
-
-from vconflict_pipeline.paths import model_output_dir
-from vconflict_pipeline.settings import DEFAULT_CASE_DIR, PROJECT_ROOT
-
-from .models import canonical_model
+from . import GENERATION_PROTOCOLS
+from .models import MODELS, REVISIONS
+from .sampling import sampling_config
 
 
-@dataclass
-class WorkerConfig:
-    model_family: str
-    output: Path = PROJECT_ROOT / 'results/vcd'
-    dataset_dir: Path = DEFAULT_CASE_DIR
-    model_path: str | None = None
-    group: list[str] | None = None
-    case_id: list[str] | None = None
-    video_id: list[str] | None = None
-    question_id: list[str] | None = None
-    method: str = 'cd'
-    batch_size: str = 'auto'
-    max_batch_size: int = 32
-    autotune_batch: bool = False
-    season_beta: float = .33
-    noise_step: int = 10
-    noise_seed: int = 42
-    alpha: float = 1.0
-    beta: float = .1
-    max_new_tokens: int = 8192
-    thinking_token_budget: int | None = 6144
-    disable_thinking: bool = False
-    dtype: str = 'bfloat16'
-    based: bool = False
-    question_no_based: bool = False
-    force_qa: bool = False
-    force_judge: bool = False
-    summarize_only: bool = False
-    qa_only: bool = False
-    judge_only: bool = False
-    max_token_log: Path | None = None
-    judge_concurrency: int = 32
-    judge_rpm: float = 60
-    openrouter_concurrency: int = 32
-    openrouter_rpm: float = 60
-    timeout: int = 600
-    max_retries: int = 4
-    run_id: str | None = None
-
-    @property
-    def job_name(self):
-        return self.model_family if self.method == 'cd' else f'{self.method}/{self.model_family}'
-
-    @property
-    def device(self):
-        return 'cuda:0'
-
-    @property
-    def thinking_effort(self):
-        return None if self.disable_thinking else 'default'
-
-    def __post_init__(self):
-        self.model_family = canonical_model(self.model_family)
-        if self.disable_thinking:
-            self.thinking_token_budget = None
+def generation_config(args):
+    config = {
+        "method": args.method,
+        "model": args.model,
+        "model_id": MODELS[args.model],
+        "revision": REVISIONS[args.model],
+        "protocol": GENERATION_PROTOCOLS[args.method],
+        "sampling": sampling_config(args.model, args.method),
+        "reasoning_enabled": True,
+        "dtype": args.dtype,
+        "max_new_tokens": args.max_new_tokens,
+        "thinking_token_budget": args.thinking_token_budget,
+        "continuation_max_tokens": FINAL_ANSWER_CONTINUATION_MAX_TOKENS,
+        "alpha": args.alpha,
+    }
+    if args.method == "SEASON":
+        config.update(season_beta=args.season_beta, noise_step=args.noise_step, noise_seed=args.noise_seed)
+    else:
+        config["beta"] = args.beta
+    return config
 
 
-def from_arguments(args, family, method=None, *, baseline=False):
-    family = canonical_model(family)
-    values = {field.name: getattr(args, field.name) for field in fields(WorkerConfig)
-              if hasattr(args, field.name) and field.name != 'model_family'}
-    values['method'] = method or getattr(args, 'method', 'cd')
-    root = args.output / values['method'] if baseline else args.output
-    values['output'] = model_output_dir(root, family)
-    return WorkerConfig(model_family=family, **values)
+def configuration_id(config):
+    return digest(config)[:16]

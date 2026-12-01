@@ -6,31 +6,31 @@ import json
 import time
 import uuid
 
-from vconflict_pipeline.common import utc_now
-from vconflict_pipeline.qa_truncation import MaxTokenLog
+from evaluation.common import utc_now
+from evaluation.qa_truncation import MaxTokenLog
 from .judge import JudgeQueue
 from .storage import (
-    bind_target, current_judgment, current_qa, matching_records, mutate_case,
-    read_json, records_for, result_path,
+    bind_target, current_judgment, current_qa, mutate_case, prepare_target,
+    read_case, records_for, result_path,
 )
 
 
 def execute(args, output, targets, config, run_id):
-    if args.method not in ('tcd', 'season'):
-        raise ValueError('Tensor batch execution supports TCD/SEASON only; VCD uses its serial runtime')
+    if args.method not in ("TCD", "SEASON"):
+        raise ValueError('Tensor batch execution requires TCD or SEASON')
     started = time.perf_counter()
     counts = {'qa': {'executed': 0, 'saved': 0, 'cached': 0, 'failed': 0},
               'judge': {'executed': 0, 'saved': 0, 'cached': 0, 'failed': 0},
               'timing': {'model_load_seconds': 0., 'batch_wall_seconds': 0.,
                          'oom_wall_seconds': 0., 'tensor_batches': 0}}
-    log = MaxTokenLog(args.max_token_log or output / 'max_token' / f'{run_id}.jsonl')
+    log = MaxTokenLog(args.max_token_log)
     queue, run_error, interrupted, model = None, None, False, None
     pending, metadata = [], []
     completed = set()
 
     def submit(path, target, result):
         nonlocal queue
-        if args.qa_only:
+        if args.stage == "qa":
             return
         if current_judgment(target, result):
             counts['judge']['cached'] += 1
@@ -57,7 +57,7 @@ def execute(args, output, targets, config, run_id):
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('a', encoding='utf-8') as stream:
             stream.write(json.dumps({'run_id': run_id, 'timestamp': utc_now(),
-                                     'method': args.method, 'model_family': args.model_family,
+                                     'method': args.method, 'model': args.model,
                                      **audit}, ensure_ascii=False, allow_nan=False) + '\n')
             stream.flush()
         timing = counts['timing']
@@ -71,30 +71,20 @@ def execute(args, output, targets, config, run_id):
         for target in targets:
             path = result_path(output, target['group'], target['case_id'])
             binding = bind_target(target, config)
-            case = read_json(path)
-            result = current_qa(case, target, binding)
-            if args.force_qa or (args.force_judge and result):
-                def invalidate(case):
-                    for record in matching_records(case, target, binding):
-                        if args.force_qa:
-                            record['invalidated_at'] = utc_now()
-                        elif record.get('qa_id') == result['qa_id']:
-                            record['judgment'] = None
-                            record.pop('judge_error', None)
-                case = mutate_case(path, invalidate)
-                result = current_qa(case, target, binding)
+            case = read_case(path, output.name)
+            result = current_qa(case, target)
             if result is not None:
                 counts['qa']['cached'] += 1
                 submit(path, target, result)
-            elif not args.force_judge and not args.judge_only:
-                pending.append(target)
+            else:
+                pending.append(prepare_target(target, args))
                 metadata.append({**binding, 'qa_id': uuid.uuid4().hex, 'run_id': run_id,
                                  'timestamp': utc_now(), 'judgment': None})
         if pending:
-            from .adapters import load_runtime
             from .batch_runtime import generate_answers
+            from .launcher import load_qa_runtime
             tick = time.perf_counter()
-            model, processor, dtype = load_runtime(args.model_family, config['model_path'], args.device, args.dtype)
+            model, processor, dtype = load_qa_runtime(args)
             counts['timing']['model_load_seconds'] = round(time.perf_counter() - tick, 6)
             for index in range(len(pending)):
                 save_attempt(index, {'status': 'running'})

@@ -4,24 +4,24 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
-from vconflict_pipeline.qa import _cosmos_prompt, _video_question_prompt
+from evaluation.qa import _cosmos_prompt, _video_question_prompt
 from .models import processing_family
 from .sampling import SAMPLING
 
 
-def template_kwargs(family, thinking=True):
+def template_kwargs(family):
     family = processing_family(family)
     if family == 'qwen':
-        return {'enable_thinking': thinking, **({'reasoning_effort': 'xhigh'} if thinking else {})}
-    return {'enable_thinking': thinking} if family == 'gemma' else {}
+        return {'enable_thinking': True, 'reasoning_effort': 'xhigh'}
+    return {'enable_thinking': True} if family == 'gemma' else {}
 
 
-def build_messages(question, *, family, video=None, based=False, work_title=None, thinking=True):
+def build_messages(question, *, family, video=None, based=False, work_title=None):
     family = processing_family(family)
     prompt = _video_question_prompt(question, work_title=work_title,
                                     work_title_prefix=work_title is not None, based=based)
     if family == "cosmos":
-        prompt = _cosmos_prompt(prompt, 'default' if thinking else None)
+        prompt = _cosmos_prompt(prompt, 'default')
     content = ([{"type": "video", "path": str(video)}] if video is not None else [])
     content.append({"type": "text", "text": prompt})
     result = [] if family == "qwen" else [
@@ -72,10 +72,10 @@ def gemma_inputs(processor, rendered, frames, metadata):
     return result
 
 
-def prepare_inputs(processor, messages, *, family, media=None, continuation=False, thinking=True, video_kwargs=None):
+def prepare_inputs(processor, messages, *, family, media=None, continuation=False, video_kwargs=None):
     """Render each branch's prompt with shared template settings and assistant history."""
     family = processing_family(family)
-    kwargs = template_kwargs(family, thinking)
+    kwargs = template_kwargs(family)
     rendered = processor.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=not continuation,
         continue_final_message=continuation, **kwargs)

@@ -11,7 +11,7 @@ def load_runtime(family: str, path: str, device: str, dtype_name: str):
     from transformers import AutoConfig, AutoProcessor
 
     if transformers.__version__ != "5.18.0":
-        raise ValueError("VCD protocol requires transformers==5.18.0")
+        raise ValueError("Contrastive decoding requires transformers==5.18.0")
 
     dtype = getattr(torch, dtype_name)
     torch.manual_seed(0)

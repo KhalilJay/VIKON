@@ -1,0 +1,58 @@
+"""Runtime constants and project paths."""
+
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = SCRIPT_DIR.parent
+DEFAULT_CASE_DIR = PROJECT_ROOT / "VIKON" / "cases"
+RESULTS_DIR = PROJECT_ROOT / "results"
+
+AUTHOR_JUDGE_MODEL = "openai/gpt-5.6-luna-pro"
+GEMINI_QA_MODEL = "google/gemini-3.1-pro-preview"
+GEMINI_ARGON_QA_MODEL = "google/gemini-4-argon"
+QWEN_QA_MODEL = "qwen3.8-max"
+KIMI_QA_MODEL = "kimi-k3"
+COSMOS_NANO_QA_MODEL = "nvidia/Cosmos3-Nano"
+COSMOS_SUPER_QA_MODEL = "nvidia/Cosmos3-Super"
+COSMOS_QA_MODELS = (COSMOS_NANO_QA_MODEL, COSMOS_SUPER_QA_MODEL)
+GEMMA_QA_MODEL = "google/gemma-4-31B-it"
+GEMMA_12B_QA_MODEL = "google/gemma-4-12B-it"
+GEMMA_QA_MODELS = (GEMMA_QA_MODEL, GEMMA_12B_QA_MODEL)
+QWEN38_QA_MODEL = "Qwen/Qwen3.8-27B"
+QWEN3_VL_INSTRUCT_QA_MODEL = "Qwen/Qwen3-VL-32B-Instruct"
+QWEN3_VL_THINKING_QA_MODEL = "Qwen/Qwen3-VL-32B-Thinking"
+QWEN3_VL_8B_INSTRUCT_QA_MODEL = "Qwen/Qwen3-VL-8B-Instruct"
+QWEN3_VL_8B_THINKING_QA_MODEL = "Qwen/Qwen3-VL-8B-Thinking"
+QWEN3_VL_INSTRUCT_QA_MODELS = (QWEN3_VL_INSTRUCT_QA_MODEL, QWEN3_VL_8B_INSTRUCT_QA_MODEL)
+QWEN3_VL_THINKING_QA_MODELS = (QWEN3_VL_THINKING_QA_MODEL, QWEN3_VL_8B_THINKING_QA_MODEL)
+QWEN3_VL_QA_MODELS = (*QWEN3_VL_INSTRUCT_QA_MODELS, *QWEN3_VL_THINKING_QA_MODELS)
+CLI_QA_MODEL_IDS = {
+    "gemini-3.1-pro": GEMINI_QA_MODEL,
+    "gemini-4-argon": GEMINI_ARGON_QA_MODEL,
+    QWEN_QA_MODEL: QWEN_QA_MODEL,
+    KIMI_QA_MODEL: KIMI_QA_MODEL,
+    "cosmos3-nano": COSMOS_NANO_QA_MODEL,
+    "cosmos3-super": COSMOS_SUPER_QA_MODEL,
+    "gemma4-31b": GEMMA_QA_MODEL,
+    "gemma4-12b": GEMMA_12B_QA_MODEL,
+    "qwen3.8-27b": QWEN38_QA_MODEL,
+    "qwen3-vl-32b-instruct": QWEN3_VL_INSTRUCT_QA_MODEL,
+    "qwen3-vl-32b-thinking": QWEN3_VL_THINKING_QA_MODEL,
+    "qwen3-vl-8b-instruct": QWEN3_VL_8B_INSTRUCT_QA_MODEL,
+    "qwen3-vl-8b-thinking": QWEN3_VL_8B_THINKING_QA_MODEL,
+}
+FAIRY_TALE_GROUP = "stories"
+GROUPS = ("algorithms", "commonsense", "science", FAIRY_TALE_GROUP)
+
+DEFAULT_COSMOS_BASE_URL = "http://127.0.0.1:8000/v1"
+DEFAULT_COSMOS_MAX_TOKENS = 8192
+DEFAULT_GEMMA_BASE_URL = "http://127.0.0.1:8001/v1"
+DEFAULT_GEMMA_MAX_TOKENS = 8192
+DEFAULT_QWEN38_BASE_URL = "http://127.0.0.1:8002/v1"
+DEFAULT_QWEN38_MAX_TOKENS = 8192
+DEFAULT_QWEN3_VL_BASE_URL = "http://127.0.0.1:8003/v1"
+DEFAULT_QWEN3_VL_MAX_TOKENS = 8192
+DEFAULT_THINKING_TOKEN_BUDGET = 6144
+
+VIDEO_ROLES = {"conflict", "control"}
+VERDICTS = frozenset({"context-grounded", "knowledge-trapped", "unjudgeable"})
