@@ -3,8 +3,9 @@
 **Beyond Visual Hallucinations: Benchmarking Video Understanding via Knowledge Conflicts**
 
 <p align="center">
-  <!-- Add the arXiv link when the paper is posted. -->
-  <img src="https://img.shields.io/badge/Paper-arXiv-brown?style=flat&amp;logo=arxiv" alt="arXiv Paper">
+  <a href="https://arxiv.org/abs/2612.03202">
+    <img src="https://img.shields.io/badge/Paper-arXiv%3A2612.03202-brown?style=flat&amp;logo=arxiv" alt="arXiv Paper">
+  </a>
   <a href="https://huggingface.co/datasets/KhalilJay/VIKON">
     <img src="https://img.shields.io/badge/Hugging%20Face-Dataset-yellow?style=flat&amp;logo=huggingface" alt="Hugging Face Dataset">
   </a>
@@ -154,14 +155,14 @@ Set `OPENROUTER_API_KEY` to use GPT-5.6 Luna Pro for authoring and `ARK_API_KEY`
 
 ```bash
 # Create the case JSON and video prompts, then generate knowledge-conflicting and normal videos.
-python scripts/dataset_construction/run.py author --group "$group" --case-id "$case_id"
-python scripts/dataset_construction/run.py generate --group "$group" --case-id "$case_id"
+python scripts/dataset_construction/run.py author --group "$category" --case-id "$case_id"
+python scripts/dataset_construction/run.py generate --group "$category" --case-id "$case_id"
 
 # Generate corresponding questions and reference answers.
-python scripts/dataset_construction/run.py questions --group "$group" --case-id "$case_id"
+python scripts/dataset_construction/run.py questions --group "$category" --case-id "$case_id"
 
 # Text-VIKON: add a description of each knowledge-conflicting video.
-python scripts/dataset_construction/run.py description --group "$group" --case-id "$case_id"
+python scripts/dataset_construction/run.py description --group "$category" --case-id "$case_id"
 ```
 
 ## License
